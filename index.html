@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <title>اختبار الميكانيك السكوني</title>
 </head>
 <body>
@@ -12,8 +12,7 @@
 <svg class="beam" viewBox="0 0 180 60" aria-hidden="true"><path d="M90 36l-14 22h28z" fill="#8fa9c8"/><g class="bar"><rect x="5" y="30" width="170" height="6" fill="#f2b634"/><rect x="10" y="12" width="18" height="18" fill="#3ed598"/><rect x="152" y="12" width="18" height="18" fill="#3ed598"/></g></svg>
 <h1>اختبار الميكانيك السكوني</h1>
 <div id="login">
-  <input id="name" placeholder="اكتب اسمك واختاره من القائمة" autocomplete="off" list="list">
-  <datalist id="list"></datalist>
+  <input id="name" placeholder="اكتب اسمك الثلاثي" autocomplete="off">
   <button id="start">ابدأ الاختبار (5 دقائق)</button>
 </div>
 <div id="quiz" hidden>
@@ -33,7 +32,6 @@
 </div>
 <p id="msg" role="alert"></p>
 </main>
-<script src="names.js"></script>
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -54,9 +52,8 @@ function party() {
     setTimeout(() => b.remove(), 4000);
   }
 }
-$('list').append(...STUDENTS.map(n => new Option(n)));
 $('start').onclick = async () => {
-  if (!STUDENTS.includes($('name').value.trim())) return $('msg').textContent = 'اختر اسمك من القائمة';
+  if ($('name').value.trim().split(/\s+/).length < 3) return $('msg').textContent = 'اكتب اسمك الثلاثي';
   $('start').disabled = true; $('start').textContent = 'لحظة...'; $('msg').textContent = '';
   const r = await api({action:'start', token, name:$('name').value});
   $('start').disabled = false; $('start').textContent = 'ابدأ الاختبار (5 دقائق)';
