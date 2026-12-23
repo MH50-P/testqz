@@ -4,43 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<title>نتائج الاختبار</title>
+<link rel="stylesheet" href="style.css?v=2">
+<title>لوحة الأستاذ</title>
 </head>
 <body>
 <main class="wide">
-<h1>نتائج اختبار الميكانيك السكوني</h1>
+<svg class="beam" viewBox="0 0 180 60" aria-hidden="true"><path d="M90 36l-14 22h28z" fill="#8fa9c8"/><g class="bar"><rect x="5" y="30" width="170" height="6" fill="#f2b634"/><rect x="10" y="12" width="18" height="18" fill="#3ed598"/><rect x="152" y="12" width="18" height="18" fill="#3ed598"/></g></svg>
+<h1>لوحة الأستاذ، الميكانيك السكوني</h1>
 <div class="no-print">
   <input id="key" type="password" placeholder="رمز الأستاذ">
-  <button id="load">عرض / تحديث النتائج</button>
-  <button id="pdf">حفظ القوائم PDF</button>
-  <button id="showqr">عرض باركود الطلاب</button>
+  <button id="load">عرض النتائج</button>
+  <button id="pdf" class="ghost">حفظ القوائم PDF</button>
+  <button id="showqr" class="ghost">عرض باركود الطلاب</button>
+  <label class="live"><input id="live" type="checkbox">تحديث مباشر كل 15 ثانية</label>
   <div id="qr"></div>
 </div>
 <p id="msg" role="alert"></p>
+<div id="stats" class="stats" hidden></div>
 <div id="out"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
-const row = (tag, cells) => { const tr = document.createElement('tr'); tr.append(...cells.map(c => el(tag, c))); return tr; };
-$('load').onclick = async () => {
-  $('msg').textContent = 'جاري التحميل...';
+const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+let first = true, busy = false;
+function count(node, to, unit) {
+  const t0 = performance.now();
+  const step = t => {
+    const p = Math.max(0, Math.min(1, (t - t0) / 900));
+    node.textContent = Math.round(to * p) + unit;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+async function load() {
+  if (busy) return;
+  busy = true;
+  if (first) $('msg').textContent = 'جاري التحميل...';
   const r = await api({action:'results', key:$('key').value});
+  busy = false;
   $('msg').textContent = r.error || (r.rows.length ? '' : 'ماكو طلاب مسجلين بعد');
   if (r.error) return;
+  const sent = r.rows.filter(x => x.status !== 'لم يسلّم');
+  const right = sent.filter(x => x.status === 'صح').length;
+  $('stats').hidden = false;
+  $('stats').replaceChildren(...[
+    ['الطلاب', r.rows.length, ''], ['سلّموا', sent.length, ''],
+    ['نسبة الصح', sent.length ? Math.round(right * 100 / sent.length) : 0, '%']
+  ].map(([label, n, unit]) => {
+    const d = el('div', label, 'stat'), b = el('b', n + unit);
+    d.prepend(b);
+    if (first) count(b, n, unit); else d.style.animation = 'none';
+    return d;
+  }));
+  $('out').className = first ? 'fresh' : '';
   const groups = [...new Set(r.rows.map(x => x.group))].sort((a, b) => a - b);
-  $('out').replaceChildren(...groups.map(g => {
+  $('out').replaceChildren(...groups.map((g, k) => {
     const list = r.rows.filter(x => x.group === g);
-    const s = document.createElement('section'), t = document.createElement('table');
-    t.append(row('th', ['ت','الاسم','الإجابة','النتيجة']),
-      ...list.map((x, i) => row('td', [i + 1, x.name, x.answer, x.status])));
-    s.append(el('h3', 'المجموعة ' + g + ': ' + list[0].question), t);
+    const s = el('section'), t = el('table'), m = el('div', '', 'meter'), bar = el('i');
+    s.style.animationDelay = k * .15 + 's';
+    bar.style.width = list.filter(x => x.status === 'صح').length * 100 / list.length + '%';
+    if (!first) bar.style.animation = 'none';
+    m.append(bar);
+    const head = el('tr');
+    head.append(...['ت','الاسم','الإجابة','النتيجة'].map(c => el('th', c)));
+    t.append(head, ...list.map((x, i) => {
+      const tr = el('tr');
+      tr.append(el('td', i + 1), el('td', x.name), el('td', x.answer), el('td', x.status, x.status));
+      return tr;
+    }));
+    s.append(el('h3', 'المجموعة ' + g + ': ' + list[0].question), m, t);
     return s;
   }));
-};
+  if (r.rows.length) first = false;
+}
+$('load').onclick = load;
+setInterval(() => { if ($('live').checked && !document.hidden) load(); }, 15000);
 $('pdf').onclick = () => window.print();
 $('showqr').onclick = () => {
   $('qr').replaceChildren();
