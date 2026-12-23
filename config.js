@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbxVYlJM5tcHN4HcPfCtzgRBD63-sGnixLps4Ng8TwhwJnbACWKXnap5xYa_QsvqhyXzaQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxnRj0y_mgOatN1qMqCsbNluuWNu47L4FGfUxUU2t6_PTgMtJcGDQIEgE9tuHxBCa9nOw/exec';
 
 async function api(data) {
   for (let t = 0; ; t++) {
