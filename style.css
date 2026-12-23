@@ -43,5 +43,15 @@ th{color:var(--mut)}tr:hover td{background:#ffffff0c}td.صح{color:var(--ok);fon
 @keyframes draw{from{stroke-dashoffset:240}}
 @keyframes grow{from{width:0}}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.glass{display:inline-grid;place-items:center;width:38px;height:38px;margin-inline-end:10px;vertical-align:middle;font-size:1.2rem;border-radius:12px;color:#fff;background:linear-gradient(145deg,#ffffff59,#ffffff12);border:1px solid #ffffff66;box-shadow:inset 0 1px 1px #fff9,0 8px 20px #0006;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .3s}
+button:hover .glass,summary:hover .glass{transform:rotate(-8deg) scale(1.12)}
+main,.stat,.cat{backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 15% 20%,#2f7cff55,transparent 35%),radial-gradient(circle at 85% 75%,#f2b63440,transparent 35%);animation:glow 9s ease-in-out infinite alternate}
+@keyframes glow{to{transform:scale(1.25)}}
+.cat{margin-top:10px;padding:10px 14px;border:1px solid #ffffff33;border-radius:18px;background:#ffffff0d}
+.cat summary{display:flex;align-items:center;cursor:pointer;font-weight:700}.cat b{margin-inline-start:auto;font-size:1.5rem}
+.cat ol{columns:2 220px}.cat.ok .glass{background:#3ed59866}.cat.bad .glass{background:#ff6b6b66}.cat.wait .glass{background:#f2b63466}
+@media print{body::after,.glass,#out,#stats{display:none!important}.cat{border:0;padding:0;background:none}.cat summary{border-bottom:2px solid #000;justify-content:space-between}.cat li{break-inside:avoid}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media print{*{animation:none!important;box-shadow:none!important;color:#000!important}body{background:#fff;padding:0}body::before,.no-print,.beam,.meter{display:none!important}main{background:#fff;border:0;max-width:none;padding:0}td,th{border:1px solid #777}tr{break-inside:avoid}}
+@media print{body::after{display:none}}
