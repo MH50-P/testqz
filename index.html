@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>اختبار الميكانيك السكوني</title>
+</head>
+<body>
+<main>
+<h1>اختبار الميكانيك السكوني</h1>
+<div id="login">
+  <input id="name" placeholder="اسمك الثلاثي" autocomplete="name">
+  <button id="start">ابدأ الاختبار (5 دقائق)</button>
+</div>
+<div id="quiz" hidden>
+  <div id="time"></div>
+  <p id="q"></p>
+  <div id="opts"></div>
+  <button id="send">أرسل الإجابة</button>
+</div>
+<p id="done" hidden>تم تسليم اختبارك. النتيجة عند الأستاذ.</p>
+<p id="msg" role="alert"></p>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let token, timer, sending = false;
+try { token = localStorage.getItem('tk'); } catch (e) {}
+if (!token) {
+  token = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  try { localStorage.setItem('tk', token); } catch (e) {}
+}
+function finish() {
+  clearInterval(timer);
+  $('login').hidden = $('quiz').hidden = true;
+  $('done').hidden = false;
+}
+$('start').onclick = async () => {
+  $('start').disabled = true; $('msg').textContent = '';
+  const r = await api({action:'start', token, name:$('name').value});
+  $('start').disabled = false;
+  if (r.error) return $('msg').textContent = r.error;
+  if (r.done) return finish();
+  $('login').hidden = true; $('quiz').hidden = false;
+  $('q').textContent = r.q;
+  $('opts').replaceChildren(...r.o.map((text, i) => {
+    const l = document.createElement('label'), x = document.createElement('input');
+    l.className = 'opt'; x.type = 'radio'; x.name = 'a'; x.value = i;
+    l.append(x, text);
+    return l;
+  }));
+  const end = Date.now() + r.left * 1000;
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    $('time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (!s) { clearInterval(timer); send(); }
+  };
+  timer = setInterval(tick, 500); tick();
+};
+async function send() {
+  if (sending) return;
+  sending = true; $('send').disabled = true;
+  const x = document.querySelector('input[name=a]:checked');
+  const r = await api({action:'answer', token, choice: x ? Number(x.value) : -1});
+  sending = false; $('send').disabled = false;
+  if (r.error) return $('msg').textContent = r.error + ' (اضغط أرسل مرة ثانية)';
+  finish();
+}
+$('send').onclick = () => {
+  if (!document.querySelector('input[name=a]:checked')) return $('msg').textContent = 'اختر جواب أولاً';
+  $('msg').textContent = ''; send();
+};
+</script>
+</body>
+</html>

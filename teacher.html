@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>نتائج الاختبار</title>
+</head>
+<body>
+<main class="wide">
+<h1>نتائج اختبار الميكانيك السكوني</h1>
+<div class="no-print">
+  <input id="key" type="password" placeholder="رمز الأستاذ">
+  <button id="load">عرض / تحديث النتائج</button>
+  <button id="pdf">حفظ القوائم PDF</button>
+  <button id="showqr">عرض باركود الطلاب</button>
+  <div id="qr"></div>
+</div>
+<p id="msg" role="alert"></p>
+<div id="out"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+const row = (tag, cells) => { const tr = document.createElement('tr'); tr.append(...cells.map(c => el(tag, c))); return tr; };
+$('load').onclick = async () => {
+  $('msg').textContent = 'جاري التحميل...';
+  const r = await api({action:'results', key:$('key').value});
+  $('msg').textContent = r.error || (r.rows.length ? '' : 'ماكو طلاب مسجلين بعد');
+  if (r.error) return;
+  const groups = [...new Set(r.rows.map(x => x.group))].sort((a, b) => a - b);
+  $('out').replaceChildren(...groups.map(g => {
+    const list = r.rows.filter(x => x.group === g);
+    const s = document.createElement('section'), t = document.createElement('table');
+    t.append(row('th', ['ت','الاسم','الإجابة','النتيجة']),
+      ...list.map((x, i) => row('td', [i + 1, x.name, x.answer, x.status])));
+    s.append(el('h3', 'المجموعة ' + g + ': ' + list[0].question), t);
+    return s;
+  }));
+};
+$('pdf').onclick = () => window.print();
+$('showqr').onclick = () => {
+  $('qr').replaceChildren();
+  new QRCode($('qr'), {text: new URL('index.html', location.href).href, width:260, height:260});
+};
+</script>
+</body>
+</html>
