@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <title>لوحة الأستاذ</title>
 </head>
 <body>
@@ -61,15 +61,24 @@ async function load() {
     if (first) count(b, n, unit); else d.style.animation = 'none';
     return d;
   }));
-  const by = new Map(r.rows.map(x => [x.name, x.status]));
+  // مطابقة الاسم المكتوب مع الكشف (تتجاهل الهمزات والتاء المربوطة والمسافات بعد "عبد")
+  const words = n => n.replace(/\(\d\)/, '').replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/(^| )(عبد|ابو|عز|سيف|نور|زين) /g, '$1$2').trim().split(/\s+/);
+  const same = (a, b) => Math.min(a.length, b.length) >= 3 && a.every((w, i) => i >= b.length || w === b[i]);
+  const by = new Map(), extra = [];
+  r.rows.forEach(x => {
+    const w = words(x.name);
+    const found = STUDENTS.filter(n => !by.has(n) && same(w, words(n)));
+    if (found.length) by.set(found[0], x.status); else extra.push(x.name);
+  });
   const cats = [
     ['✓', 'حل صح', STUDENTS.filter(n => by.get(n) === 'صح'), 'ok'],
     ['✕', 'حل خطأ', STUDENTS.filter(n => by.get(n) === 'خطأ'), 'bad'],
     ['⏳', 'بدأ ولم يسلّم', STUDENTS.filter(n => by.get(n) === 'لم يسلّم'), 'wait'],
     ['⊘', 'لم يشارك', STUDENTS.filter(n => !by.has(n)), 'none']
   ];
-  const extra = r.rows.filter(x => !STUDENTS.includes(x.name)).map(x => x.name);
-  if (extra.length) cats.push(['؟', 'أسماء خارج القائمة', extra, 'none']);
+  if (extra.length) cats.push(['؟', 'أسماء ما تطابقت ويا الكشف', extra, 'wait']);
   $('report').replaceChildren(
     el('h3', 'الملخص: عدد طلاب الشعبة ' + STUDENTS.length + '، المشاركون ' + STUDENTS.filter(n => by.has(n)).length),
     ...cats.map(([icon, title, list, cls]) => {
