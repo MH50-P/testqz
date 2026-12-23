@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <title>لوحة الأستاذ</title>
 </head>
 <body>
@@ -13,17 +13,19 @@
 <h1>لوحة الأستاذ، الميكانيك السكوني</h1>
 <div class="no-print">
   <input id="key" type="password" placeholder="رمز الأستاذ">
-  <button id="load">عرض النتائج</button>
-  <button id="pdf" class="ghost">حفظ القوائم PDF</button>
-  <button id="showqr" class="ghost">عرض باركود الطلاب</button>
+  <button id="load"><span class="glass">↻</span>عرض النتائج</button>
+  <button id="pdf" class="ghost"><span class="glass">⤓</span>حفظ التقرير PDF</button>
+  <button id="showqr" class="ghost"><span class="glass">▦</span>عرض باركود الطلاب</button>
   <label class="live"><input id="live" type="checkbox">تحديث مباشر كل 15 ثانية</label>
   <div id="qr"></div>
 </div>
 <p id="msg" role="alert"></p>
 <div id="stats" class="stats" hidden></div>
+<div id="report"></div>
 <div id="out"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="names.js"></script>
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -48,6 +50,7 @@ async function load() {
   if (r.error) return;
   const sent = r.rows.filter(x => x.status !== 'لم يسلّم');
   const right = sent.filter(x => x.status === 'صح').length;
+  const open = new Set([...document.querySelectorAll('.cat[open]')].map(d => d.dataset.t));
   $('stats').hidden = false;
   $('stats').replaceChildren(...[
     ['الطلاب', r.rows.length, ''], ['سلّموا', sent.length, ''],
@@ -58,6 +61,25 @@ async function load() {
     if (first) count(b, n, unit); else d.style.animation = 'none';
     return d;
   }));
+  const by = new Map(r.rows.map(x => [x.name, x.status]));
+  const cats = [
+    ['✓', 'حل صح', STUDENTS.filter(n => by.get(n) === 'صح'), 'ok'],
+    ['✕', 'حل خطأ', STUDENTS.filter(n => by.get(n) === 'خطأ'), 'bad'],
+    ['⏳', 'بدأ ولم يسلّم', STUDENTS.filter(n => by.get(n) === 'لم يسلّم'), 'wait'],
+    ['⊘', 'لم يشارك', STUDENTS.filter(n => !by.has(n)), 'none']
+  ];
+  const extra = r.rows.filter(x => !STUDENTS.includes(x.name)).map(x => x.name);
+  if (extra.length) cats.push(['؟', 'أسماء خارج القائمة', extra, 'none']);
+  $('report').replaceChildren(
+    el('h3', 'الملخص: عدد طلاب الشعبة ' + STUDENTS.length + '، المشاركون ' + STUDENTS.filter(n => by.has(n)).length),
+    ...cats.map(([icon, title, list, cls]) => {
+      const d = el('details', '', 'cat ' + cls), s = el('summary'), ol = el('ol');
+      s.append(el('span', icon, 'glass'), el('span', title), el('b', list.length));
+      ol.append(...list.map(n => el('li', n)));
+      d.open = open.has(title); d.dataset.t = title;
+      d.append(s, ol);
+      return d;
+    }));
   $('out').className = first ? 'fresh' : '';
   const groups = [...new Set(r.rows.map(x => x.group))].sort((a, b) => a - b);
   $('out').replaceChildren(...groups.map((g, k) => {
@@ -81,7 +103,12 @@ async function load() {
 }
 $('load').onclick = load;
 setInterval(() => { if ($('live').checked && !document.hidden) load(); }, 15000);
-$('pdf').onclick = () => window.print();
+addEventListener('beforeprint', () => document.querySelectorAll('.cat').forEach(d => d.open = true));
+$('pdf').onclick = () => {
+  if (!$('report').children.length) return $('msg').textContent = 'اعرض النتائج أولاً';
+  document.querySelectorAll('.cat').forEach(d => d.open = true);
+  window.print();
+};
 $('showqr').onclick = () => {
   $('qr').replaceChildren();
   new QRCode($('qr'), {text: new URL('index.html', location.href).href, width:260, height:260});
