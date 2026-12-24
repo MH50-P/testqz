@@ -18,6 +18,7 @@
 <div id="quiz" hidden>
   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52"/></svg><div id="time"></div></div>
   <p id="q"></p>
+  <div id="fig"></div>
   <div id="opts"></div>
   <button id="send">أرسل الإجابة</button>
 </div>
@@ -61,11 +62,14 @@ $('start').onclick = async () => {
   if (r.done) return view('done');
   view('quiz');
   $('q').textContent = r.q;
+  draw(r.q);
   $('opts').replaceChildren(...r.o.map((text, i) => {
     const l = document.createElement('label'), x = document.createElement('input');
     l.className = 'opt'; l.style.animationDelay = i * .12 + 's';
     x.type = 'radio'; x.name = 'a'; x.value = i;
-    l.append(x, text);
+    const t = document.createElement('bdi');
+    t.textContent = text;
+    l.append(x, t);
     return l;
   }));
   const end = Date.now() + r.left * 1000;
@@ -78,6 +82,20 @@ $('start').onclick = async () => {
   };
   clearInterval(timer); timer = setInterval(tick, 500); tick();
 };
+// ترسم القوة والزاوية من أرقام السؤال
+function draw(q) {
+  const F = q.match(/F = (\d+) N/), A = q.match(/θ = (\d+)°/);
+  if (!F || !A) return $('fig').innerHTML = '';
+  const a = A[1] * Math.PI / 180, x = 70 + 130 * Math.cos(a), y = 160 - 130 * Math.sin(a);
+  $('fig').innerHTML = `<svg viewBox="0 0 260 190" direction="ltr" style="display:block;width:100%;max-width:300px;margin:auto" fill="#eef4fc" font-size="14" font-weight="700">
+    <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+    <path d="M30 160H235M70 180V15" stroke="#8fa9c8" stroke-width="2" marker-end="url(#h)"/>
+    <path d="M${x} ${y}V160M${x} ${y}H70" stroke="#8fa9c8" stroke-dasharray="5 5"/>
+    <path d="M70 160L${x} ${y}" stroke="#f2b634" stroke-width="4" marker-end="url(#h)"/>
+    <path d="M105 160A35 35 0 0 0 ${70 + 35 * Math.cos(a)} ${160 - 35 * Math.sin(a)}" fill="none" stroke="#3ed598" stroke-width="2"/>
+    <text x="112" y="150">${A[1]}°</text><text x="${x + 6}" y="${y - 4}">F = ${F[1]} N</text>
+    <text x="240" y="165">x</text><text x="58" y="18">y</text></svg>`;
+}
 async function send() {
   if (sending) return;
   sending = true; $('send').disabled = true;
