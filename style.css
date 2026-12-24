@@ -19,7 +19,7 @@ button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gol
 .low #arc{stroke:var(--bad)}.low #time{color:var(--bad);animation:pulse 1s infinite}
 #q{font-size:1.15rem;font-weight:700;text-align:center}
 label.opt{display:flex;gap:12px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:3px 16px;cursor:pointer;transition:.25s;animation:rise .5s both}
-label.opt:hover{border-color:var(--gold);transform:translateX(-4px)}
+@media(hover:hover){label.opt:hover{border-color:var(--gold);transform:translateX(-4px)}}
 label.opt:has(:checked){border-color:var(--gold);background:#f2b6342b;box-shadow:0 0 22px #f2b63440}
 label.opt input{width:auto;margin:0;accent-color:var(--gold)}
 #done{text-align:center}.check{width:110px;fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round}
